@@ -65,6 +65,8 @@ openspec/                 changes e specs (OpenSpec)
 
 ### DMX
 
+A placa de interface com DMX IN/OUT (MAX485, divisor para 3,3 V, terminação por jumper) está em [hardware/interface-dmx/](hardware/interface-dmx/README.md).
+
 | RS485 | ESP32 |
 | --- | --- |
 | `RO` | GPIO16 (UART2 RX) |

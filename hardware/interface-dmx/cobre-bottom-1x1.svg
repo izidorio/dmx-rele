@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="70.0mm" height="46.0mm" viewBox="0 0 70.0 46.0">
+<!-- Cobre (lado de baixo) visto de cima, escala 1:1. Imprimir SEM espelhar e SEM ajustar à página. -->
+<rect x="0" y="0" width="70.0" height="46.0" fill="#fff" stroke="#000" stroke-width="0.1"/>
+<polyline points="8.000,17.000 8.000,4.000 62.000,4.000 62.000,17.000" fill="none" stroke="#000" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="8.000,22.000 12.000,22.000 12.000,9.000 58.000,9.000 58.000,22.000 62.000,22.000" fill="none" stroke="#000" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="8.000,27.000 8.000,41.000 62.000,41.000 62.000,27.000" fill="none" stroke="#000" stroke-width="1.0" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="37.620,22.540 41.000,22.540 41.000,9.000" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="37.620,25.080 41.000,25.080 41.000,41.000" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="48.000,14.000 48.000,9.000" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="48.000,24.160 48.000,31.000" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="48.000,33.540 48.000,41.000" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="30.000,20.000 24.000,20.000" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="24.000,30.160 20.000,30.160 20.000,14.500 28.460,14.500" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="17.000,21.000 20.000,21.000" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="17.000,31.160 17.000,34.000 37.620,34.000 37.620,27.620" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="30.000,22.540 30.000,34.000" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="31.000,12.000 31.000,14.500 31.000,18.000 33.810,18.000 33.810,34.000" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="35.080,17.000 33.810,17.000 33.810,18.000" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="37.620,20.000 37.620,14.500 33.540,14.500" fill="none" stroke="#000" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="6.600" y="15.600" width="2.8" height="2.8" fill="#000"/>
+<circle cx="8.000" cy="22.000" r="1.4" fill="#000"/>
+<circle cx="8.000" cy="27.000" r="1.4" fill="#000"/>
+<rect x="60.600" y="15.600" width="2.8" height="2.8" fill="#000"/>
+<circle cx="62.000" cy="22.000" r="1.4" fill="#000"/>
+<circle cx="62.000" cy="27.000" r="1.4" fill="#000"/>
+<rect x="29.100" y="19.100" width="1.8" height="1.8" fill="#000"/>
+<circle cx="30.000" cy="22.540" r="0.9" fill="#000"/>
+<circle cx="30.000" cy="25.080" r="0.9" fill="#000"/>
+<circle cx="30.000" cy="27.620" r="0.9" fill="#000"/>
+<circle cx="37.620" cy="27.620" r="0.9" fill="#000"/>
+<circle cx="37.620" cy="25.080" r="0.9" fill="#000"/>
+<circle cx="37.620" cy="22.540" r="0.9" fill="#000"/>
+<circle cx="37.620" cy="20.000" r="0.9" fill="#000"/>
+<circle cx="24.000" cy="20.000" r="0.9" fill="#000"/>
+<circle cx="24.000" cy="30.160" r="0.9" fill="#000"/>
+<circle cx="17.000" cy="21.000" r="0.9" fill="#000"/>
+<circle cx="17.000" cy="31.160" r="0.9" fill="#000"/>
+<rect x="27.510" y="13.550" width="1.9" height="1.9" fill="#000"/>
+<circle cx="31.000" cy="14.500" r="0.95" fill="#000"/>
+<circle cx="33.540" cy="14.500" r="0.95" fill="#000"/>
+<rect x="36.720" y="16.100" width="1.8" height="1.8" fill="#000"/>
+<circle cx="35.080" cy="17.000" r="0.9" fill="#000"/>
+<circle cx="48.000" cy="14.000" r="0.9" fill="#000"/>
+<circle cx="48.000" cy="24.160" r="0.9" fill="#000"/>
+<rect x="47.050" y="30.050" width="1.9" height="1.9" fill="#000"/>
+<circle cx="48.000" cy="33.540" r="0.95" fill="#000"/>
+<circle cx="31.000" cy="4.000" r="0.9" fill="#000"/>
+<circle cx="31.000" cy="12.000" r="0.9" fill="#000"/>
+<circle cx="8.000" cy="17.000" r="0.3" fill="#fff"/>
+<circle cx="8.000" cy="22.000" r="0.3" fill="#fff"/>
+<circle cx="8.000" cy="27.000" r="0.3" fill="#fff"/>
+<circle cx="62.000" cy="17.000" r="0.3" fill="#fff"/>
+<circle cx="62.000" cy="22.000" r="0.3" fill="#fff"/>
+<circle cx="62.000" cy="27.000" r="0.3" fill="#fff"/>
+<circle cx="30.000" cy="20.000" r="0.3" fill="#fff"/>
+<circle cx="30.000" cy="22.540" r="0.3" fill="#fff"/>
+<circle cx="30.000" cy="25.080" r="0.3" fill="#fff"/>
+<circle cx="30.000" cy="27.620" r="0.3" fill="#fff"/>
+<circle cx="37.620" cy="27.620" r="0.3" fill="#fff"/>
+<circle cx="37.620" cy="25.080" r="0.3" fill="#fff"/>
+<circle cx="37.620" cy="22.540" r="0.3" fill="#fff"/>
+<circle cx="37.620" cy="20.000" r="0.3" fill="#fff"/>
+<circle cx="24.000" cy="20.000" r="0.3" fill="#fff"/>
+<circle cx="24.000" cy="30.160" r="0.3" fill="#fff"/>
+<circle cx="17.000" cy="21.000" r="0.3" fill="#fff"/>
+<circle cx="17.000" cy="31.160" r="0.3" fill="#fff"/>
+<circle cx="28.460" cy="14.500" r="0.3" fill="#fff"/>
+<circle cx="31.000" cy="14.500" r="0.3" fill="#fff"/>
+<circle cx="33.540" cy="14.500" r="0.3" fill="#fff"/>
+<circle cx="37.620" cy="17.000" r="0.3" fill="#fff"/>
+<circle cx="35.080" cy="17.000" r="0.3" fill="#fff"/>
+<circle cx="48.000" cy="14.000" r="0.3" fill="#fff"/>
+<circle cx="48.000" cy="24.160" r="0.3" fill="#fff"/>
+<circle cx="48.000" cy="31.000" r="0.3" fill="#fff"/>
+<circle cx="48.000" cy="33.540" r="0.3" fill="#fff"/>
+<circle cx="31.000" cy="4.000" r="0.3" fill="#fff"/>
+<circle cx="31.000" cy="12.000" r="0.3" fill="#fff"/>
+<circle cx="3.000" cy="15.500" r="1.5" fill="none" stroke="#000" stroke-width="0.1"/>
+<circle cx="3.000" cy="28.500" r="1.5" fill="none" stroke="#000" stroke-width="0.1"/>
+<circle cx="67.000" cy="15.500" r="1.5" fill="none" stroke="#000" stroke-width="0.1"/>
+<circle cx="67.000" cy="28.500" r="1.5" fill="none" stroke="#000" stroke-width="0.1"/>
+<circle cx="3.500" cy="42.500" r="1.6" fill="none" stroke="#000" stroke-width="0.1"/>
+<circle cx="66.500" cy="42.500" r="1.6" fill="none" stroke="#000" stroke-width="0.1"/>
+<circle cx="3.500" cy="3.500" r="1.6" fill="none" stroke="#000" stroke-width="0.1"/>
+<circle cx="66.500" cy="3.500" r="1.6" fill="none" stroke="#000" stroke-width="0.1"/>
+</svg>
