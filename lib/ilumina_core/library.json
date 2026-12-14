@@ -1,0 +1,11 @@
+{
+  "name": "ilumina_core",
+  "version": "0.1.0",
+  "description": "Lógica pura do Ilumina: configuração, mapeamento de canais e decisão dos relés. Sem dependência de Arduino.",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": {
+    "includeDir": "include",
+    "srcDir": "src"
+  }
+}

@@ -31,6 +31,8 @@ Sucesso para essa pessoa: o fader do canal certo acende o ponto certo, o fader e
 | Nível do canal | Liga se o valor do slot for maior ou igual ao limiar. Desliga se for menor. |
 | Limiar | Padrão 128. Ajustável de 1 a 255 na mesma página. |
 | Carga | Fora do firmware. O produto entrega contato seco. |
+| Módulo de relé | Módulo pronto de 1 canal, 5 V, entrada `IN` ativa em nível baixo, terminais NA/COM/NF (Loxen “Módulo Relé 5v”, relé FL-3FF-S-Z ou equivalente). Um módulo por canal. Ver seção 9.1. |
+| Contato usado | COM + NA. Relé desligado = circuito da carga aberto. NF não é usado na v1. |
 | Sinal DMX ausente | Abre todos os relés. |
 | Modo Wi-Fi da v1 | A placa cria a rede (ponto de acesso). Não depende do Wi-Fi do teatro. |
 | Projeto de software | PlatformIO, módulos separados (DMX, relés, configuração, página). Ver seção 8. |
@@ -45,7 +47,7 @@ Entra:
 - Página web para endereço, quantidade de canais, limiar e senha do Wi-Fi.
 - Persistência dessas configurações.
 - Relés desligados na partida e quando o sinal some.
-- Mapa de pinos no firmware, com nível ativo de cada saída (a maioria dos módulos de relé é ativo em nível baixo).
+- Mapa de pinos no firmware, com nível ativo de cada saída. O padrão da v1 é ativo em nível baixo, que é o caso do módulo de relé escolhido (seção 9.1).
 
 Não entra:
 
@@ -93,7 +95,7 @@ Não entra:
 
 20. A placa sobe um ponto de acesso WPA2.
     - SSID: `Ilumina-` + os quatro últimos dígitos hexadecimais do MAC (exemplo: `Ilumina-A1B2`).
-    - Senha de fábrica: `ilumina1`.
+    - Senha de fábrica: `ilumina123`.
     - IP fixo: `192.168.4.1`. Página em `http://192.168.4.1/`.
 21. A página, em português, mostra:
     - sinal DMX presente ou ausente;
@@ -101,7 +103,7 @@ Não entra:
     - valor atual de cada slot usado e o estado pedido de cada relé.
 22. A página permite gravar endereço, `N`, limiar e uma senha nova do Wi-Fi (mínimo 8 caracteres).
 23. Gravar endereço, `N` ou limiar aplica no próximo quadro, sem reboot. A senha nova do Wi-Fi vale na conexão seguinte; a página avisa que o cliente atual cai ao trocar a senha. Reiniciar o ponto de acesso não conta como perda de DMX. A recepção DMX não espera a página.
-24. A página tem a ação "Restaurar padrão de fábrica": endereço 1, 4 canais, limiar 128, senha `ilumina1`. Os relés abrem até o próximo quadro que mande fechar.
+24. A página tem a ação "Restaurar padrão de fábrica": endereço 1, 4 canais, limiar 128, senha `ilumina123`. Os relés abrem até o próximo quadro que mande fechar.
 25. Um botão físico em GPIO33 (para GND, pull-up interno), segurado por 5 segundos com o firmware já rodando, faz o mesmo restore. Segurar esse pino durante o reset elétrico não é o procedimento: GPIO33 não é pino de strap, e o restore só conta depois que o aplicativo subiu.
 26. Esquecer a senha se resolve pelo botão. Não há conta de usuário além da senha do Wi-Fi.
 
@@ -113,8 +115,10 @@ Não entra:
 ## 7. Requisitos não funcionais
 
 - A tarefa de DMX tem prioridade sobre o servidor web. Atender a página não pode atrasar a leitura do quadro a ponto de declarar perda de sinal com a mesa transmitindo.
-- "Relé desligado" significa bobina sem energia. O mapa de pinos guarda se o módulo é ativo em nível baixo (padrão da v1) ou alto. O estado lógico desligado sempre desenergiza a bobina.
-- O GPIO não alimenta a bobina. Ele aciona a entrada de um módulo de relé que já tenha transistor (ou circuito equivalente).
+- "Relé desligado" significa bobina sem energia e contato COM–NA aberto. O mapa de pinos guarda se a entrada é ativa em nível baixo (padrão da v1, módulo da seção 9.1) ou alto. O estado lógico desligado sempre desenergiza a bobina.
+- O GPIO não alimenta a bobina. Ele aciona a entrada `IN` do módulo de relé, que já tem transistor, diodo de roda-livre e LED indicador.
+- Na inicialização, o firmware escreve o nível de desligado (alto, no padrão da v1) no registrador de saída antes de configurar o pino como saída. Nenhum pino do mapa pode passar por nível baixo durante o boot do aplicativo.
+- O tempo de comutação do relé (5 a 10 ms) é desprezível diante do quadro DMX e do prazo de 1 s; o firmware não compensa esse atraso.
 - A página responde em rede local no ponto de acesso. Não há nuvem.
 - Log pela serial de depuração pode existir no desenvolvimento. A versão de uso não precisa de computador ligado.
 
@@ -151,11 +155,41 @@ Ainda não há placa própria. O firmware da v1 assume kit de desenvolvimento ES
 
 - Transceptor RS485 half-duplex (MAX485, SP3485 ou equivalente). Pino RO na UART de recepção. Pinos DE e /RE amarrados de forma que o driver fique desligado o tempo todo.
 - ESP32-WROOM (sem PSRAM). UART2, RX no GPIO16. Em módulos WROVER o GPIO16 vai para a PSRAM e este mapa não serve. TX do DMX não é usado.
-- Até 8 módulos de relé, entradas nos GPIO 13, 14, 17, 18, 19, 21, 22 e 23, nessa ordem de canal. Polaridade padrão: ativo em nível baixo.
+- Até 8 módulos de relé de 1 canal (seção 9.1), entradas `IN` nos GPIO 13, 14, 17, 18, 19, 21, 22 e 23, nessa ordem de canal. Polaridade padrão: ativo em nível baixo.
 - Botão de restore no GPIO33 para GND.
 - Pinos de strap (GPIO 0, 2, 5, 12, 15), UART0 (GPIO 1 e 3) e os pinos de flash ficam fora do mapa de relé.
 
 Trocar um GPIO é mudança no mapa de pinos, não na regra DMX.
+
+### 9.1 Módulo de relé
+
+Módulo escolhido: relé 5 V de 1 canal vendido como “Módulo Relé 5v Loxen para Arduino, ESP32 e Raspberry” (relé FL-3FF-S-Z ou equivalente). Características que o PRD usa:
+
+| Item | Valor |
+| --- | --- |
+| Alimentação (`VCC`) | 5 V DC. A bobina precisa ser de 5 V: conferir a marcação no relé (`05VDC`) na compra, porque o mesmo módulo é vendido com bobina de 12 V. |
+| Entrada (`IN`) | Ativa em nível baixo: `LOW` energiza a bobina, `HIGH` desliga. |
+| Pinos de controle | `IN`, `GND`, `VCC`. |
+| Contatos | `NA` (normalmente aberto), `COM` (comum), `NF` (normalmente fechado). Capacidade nominal impressa: 10 A 250 VAC / 30 VDC. |
+| Sinalização | LED no módulo acende com a bobina energizada. |
+| Tempo de resposta | 5 a 10 ms. |
+
+Ligação de cada canal:
+
+| Módulo | Liga em |
+| --- | --- |
+| `VCC` | 5 V da fonte de relés |
+| `GND` | GND comum (fonte de relés e ESP32) |
+| `IN` | GPIO do canal no mapa de pinos |
+| `COM` + `NA` | Circuito da carga (contato seco, fora do firmware) |
+| `NF` | Sem uso na v1 |
+
+Consequências para o projeto:
+
+- **Lógica 3,3 V contra módulo de 5 V.** O ESP32 só leva `IN` a 3,3 V no estado alto. Em parte desses módulos (transistor PNP com emissor em 5 V), 3,3 V não basta para cortar a bobina, e o relé fica sempre ligado. Antes de fechar a lista de compras, o critério de pronto 9 (seção 13) precisa passar com o módulo real. Se não passar, cada canal ganha um driver (transistor NPN ou buffer com saída em 5 V, como 74HCT); se esse driver inverter o sinal, a polaridade do canal no mapa de pinos passa a ativo em nível alto. A regra DMX não muda.
+- **Sem isolação galvânica.** O módulo não tem optoacoplador. O GND do ESP32 e o da bobina são o mesmo. A isolação entre a carga e a eletrônica é a do próprio relé.
+- **Fonte dos relés.** Cada bobina consome perto de 70–90 mA em 5 V; 8 canais ligados somam cerca de 0,7 A. Os relés ficam numa fonte de 5 V de pelo menos 1 A, separada do regulador de 3,3 V do kit ESP32, com GND comum. A porta USB do computador não alimenta os 8 relés.
+- **Partida.** Até o firmware configurar os pinos, os GPIO do mapa ficam em entrada (alta impedância). O módulo não pode energizar a bobina com `IN` flutuando; isso é verificado no critério de pronto 10. Se energizar, cada `IN` recebe um resistor de pull-up para o nível de desligado.
 
 Conector e malha do DMX (XLR de 5 ou 3 pinos, pino 1 malha, pino 2 Data−, pino 3 Data+) são instalação elétrica do aparelho. O firmware não configura pino de conector.
 
@@ -191,7 +225,7 @@ Exemplo de mapa (`A = 100`, `N = 4`): slots 100, 101, 102 e 103.
 
 O firmware modela contato seco e o estado desenergizado. Não descreve ligação de rede elétrica, não calcula corrente de lâmpada e não autoriza 127 V ou 220 V na placa.
 
-Se alguém usar o contato para comutar rede, isso é instalação elétrica fora deste produto e precisa de componente e pessoa habilitados para essa tensão. O comportamento que o firmware garante, e que importa nessa decisão, é: na partida, na perda de DMX e no restore, a bobina fica sem energia.
+A capacidade impressa no relé (10 A 250 VAC) é a do componente, não uma autorização de uso do módulo em rede. Módulos baratos desse tipo têm trilhas e bornes finos e pouca distância entre o lado de rede e o lado de 5 V. Se alguém usar o contato para comutar rede, isso é instalação elétrica fora deste produto e precisa de componente, caixa fechada, proteção e pessoa habilitados para essa tensão. O comportamento que o firmware garante, e que importa nessa decisão, é: na partida, na perda de DMX e no restore, a bobina fica sem energia e o contato COM–NA fica aberto. A carga não deve ser ligada em NF, que fecha justamente nesses casos.
 
 O ponto de acesso tem senha. Quem está no alcance do rádio consegue tentar entrar na rede da placa; por isso a senha de fábrica deve ser trocada na montagem, e o restore físico existe para recuperar a senha sem abrir o universo DMX para escrita.
 
@@ -207,6 +241,8 @@ A v1 está pronta quando todos os itens abaixo acontecem num ESP32 real, com tra
 6. Restaurar pelo botão (5 s) e pela página volta ao padrão de fábrica.
 7. Com a mesa transmitindo um universo cheio em ritmo normal (várias vezes por segundo), abrir a página e gravar o endereço não faz o firmware declarar perda de sinal.
 8. O barramento DMX, medido ou observado por outro fixture no mesmo cabo, não é dirigido pela placa (recepção apenas).
+9. Com o módulo de relé da seção 9.1 ligado direto ao GPIO, o nível alto de 3,3 V desliga a bobina (LED do módulo apagado, COM–NA aberto medido com multímetro) e o nível baixo liga. Se falhar, o driver da seção 9.1 entra e o teste é repetido com ele.
+10. Do reset até o primeiro quadro válido, nenhum dos módulos de relé acende o LED nem fecha COM–NA, inclusive no instante em que a energia é ligada.
 
 ## 14. Como testar
 
@@ -218,6 +254,7 @@ A v1 está pronta quando todos os itens abaixo acontecem num ESP32 real, com tra
 - Perda de sinal: parar o transmissor e medir o tempo até abrir (teto de 1 s).
 - Partida a frio com a mesa já no ar e com a mesa muda.
 - Restore pela página e pelo GPIO33.
+- Módulo de relé: medir COM–NA com multímetro em cada estado, com `IN` em 3,3 V, em 0 V e flutuando (ESP32 em reset).
 - Segundo aparelho DMX no mesmo cabo continua recebendo a mesa enquanto o Ilumina está ligado.
 
 ## 15. Evolução que este PRD não compromete
