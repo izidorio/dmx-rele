@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Gera a placa de interface DMX IN/THRU do Ilumina.
+"""Gera a placa de interface DMX do Ilumina.
 
-Placa de face simples (cobre só embaixo), componentes PTH, 70 x 46 mm.
+A placa recebe o chicote de 3 fios do módulo XLR "entrada e saída DMX"
+(XLR macho IN + XLR fêmea OUT já ligados em paralelo numa plaquinha) e
+entrega o sinal ao ESP32 por um MAX485 que só escuta.
+
+Placa de face simples (cobre só embaixo), componentes PTH, 48 x 36 mm.
 Saídas, na pasta deste script:
 
   gerber/            Gerbers RS-274X + furação Excellon, para fábrica (1 camada)
@@ -25,8 +29,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent
-BOARD_W = 70.0
-BOARD_H = 46.0
+BOARD_W = 48.0
+BOARD_H = 36.0
 MIN_CLEARANCE = 0.5  # mm entre cobre de redes diferentes
 NAME = "ilumina-dmx"
 
@@ -68,6 +72,7 @@ class Component:
     outline: tuple[float, float, float, float]  # x0, y0, x1, y1
     label_at: tuple[float, float]
     pads: list[Pad] = field(default_factory=list)
+    wire: bool = False  # jumper de fio: desenhado como linha entre os pads
 
 
 pads: list[Pad] = []
@@ -97,44 +102,26 @@ def track(net, *points, width=0.8):
 # Placa
 #
 # Redes:
-#   SH   malha / pino 1 do XLR (passa direto de IN para OUT)
-#   DM   Data−  / pino 2 do XLR -> MAX485 B (7)
-#   DP   Data+  / pino 3 do XLR -> MAX485 A (6)
+#   SH   pino 1 do XLR (comum/malha) -> W1 -> GND
+#   DM   Data−, pino 2 do XLR -> MAX485 B (7)
+#   DP   Data+, pino 3 do XLR -> MAX485 A (6)
 #   GND  terra da placa e do ESP32
 #   VCC  5 V
 #   RO   saída do receptor (5 V)
 #   RX   RO dividido para 3,0 V -> GPIO16 do ESP32
 #   TERM entre R3 (120 Ω) e o jumper JP1
 
-# Barramento DMX: malha no topo, Data− logo abaixo, Data+ embaixo.
-Y_SH, Y_DM, Y_DP = 42.0, 37.0, 5.0
-BUS = 1.0  # largura das trilhas do barramento
-
-# J1: DMX IN, pads para os fios do rabicho com plugue MACHO
-j1 = comp("J1", "DMX IN (rabicho XLR macho)", (5.6, 16.6, 10.4, 31.4), (8.0, 33.0))
-pad(j1, 1, 8.0, 29.0, "SH", dia=2.8, drill=1.3, square=True)
-pad(j1, 2, 8.0, 24.0, "DM", dia=2.8, drill=1.3)
-pad(j1, 3, 8.0, 19.0, "DP", dia=2.8, drill=1.3)
-
-# J2: DMX OUT/THRU, pads para os fios do rabicho com plugue FÊMEA
-j2 = comp("J2", "DMX OUT (rabicho XLR fêmea)", (59.6, 16.6, 64.4, 31.4), (62.0, 33.0))
-pad(j2, 1, 62.0, 29.0, "SH", dia=2.8, drill=1.3, square=True)
-pad(j2, 2, 62.0, 24.0, "DM", dia=2.8, drill=1.3)
-pad(j2, 3, 62.0, 19.0, "DP", dia=2.8, drill=1.3)
-
-# Furos para abraçadeira (alívio de tração dos cabos) e de fixação M3
+# Furos de fixação M3
 holes += [
-    Hole(3.0, 30.5, 3.0, "abraçadeira"), Hole(3.0, 17.5, 3.0, "abraçadeira"),
-    Hole(67.0, 30.5, 3.0, "abraçadeira"), Hole(67.0, 17.5, 3.0, "abraçadeira"),
-    Hole(3.5, 3.5, 3.2, "M3"), Hole(66.5, 3.5, 3.2, "M3"),
-    Hole(3.5, 42.5, 3.2, "M3"), Hole(66.5, 42.5, 3.2, "M3"),
+    Hole(3.5, 3.5, 3.2, "M3"), Hole(44.5, 3.5, 3.2, "M3"),
+    Hole(3.5, 32.5, 3.2, "M3"), Hole(44.5, 32.5, 3.2, "M3"),
 ]
 
 # U1: MAX485 DIP-8, chanfro para cima. Coluna esquerda 1..4 de cima para baixo,
 # coluna direita 8..5 de cima para baixo.
-UL, UR = 30.0, 37.62
-row = [26.0, 23.46, 20.92, 18.38]
-u1 = comp("U1", "MAX485 (DIP-8, em soquete)", (28.3, 16.9, 39.32, 27.5), (33.81, 15.2))
+UL, UR = 22.0, 29.62
+row = [22.0, 19.46, 16.92, 14.38]
+u1 = comp("U1", "MAX485 (DIP-8, em soquete)", (20.3, 12.9, 31.32, 23.5), (25.81, 11.2))
 pad(u1, 1, UL, row[0], "RO", square=True)
 pad(u1, 2, UL, row[1], "GND")   # /RE = 0: receptor sempre ligado
 pad(u1, 3, UL, row[2], "GND")   # DE  = 0: driver sempre desligado
@@ -144,71 +131,69 @@ pad(u1, 6, UR, row[2], "DP")    # A
 pad(u1, 7, UR, row[1], "DM")    # B
 pad(u1, 8, UR, row[0], "VCC")
 
-# R1 2k2 (série) e R2 3k3 (para GND): RO de 5 V vira 3,0 V no GPIO16
-r1 = comp("R1", "2k2", (23.0, 15.0, 25.0, 26.8), (25.6, 21.0))
-pad(r1, 1, 24.0, 26.0, "RO")
-pad(r1, 2, 24.0, 15.84, "RX")
-r2 = comp("R2", "3k3", (16.0, 14.0, 18.0, 25.8), (15.0, 20.0))
-pad(r2, 1, 17.0, 25.0, "RX")
-pad(r2, 2, 17.0, 14.84, "GND")
+# J1: chicote do módulo XLR (1 comum, 2 Data−, 3 Data+), passo 2,54 mm.
+# Serve barra de pinos, conector JST XH de 3 vias ou os fios soldados direto.
+j1 = comp("J1", "chicote XLR: 1 comum, 2 D−, 3 D+", (40.8, 15.7, 43.2, 23.2), (45.4, 18.9))
+pad(j1, 1, 42.0, 22.0, "SH", dia=1.9, drill=1.0, square=True)
+pad(j1, 2, 42.0, row[1], "DM", dia=1.9, drill=1.0)
+pad(j1, 3, 42.0, row[2], "DP", dia=1.9, drill=1.0)
 
-# J3: fios para o ESP32 (RX -> GPIO16, GND, 5V)
-j3 = comp("J3", "ESP32: RX(GPIO16) GND 5V", (27.2, 30.5, 34.8, 32.5), (31.0, 29.3))
-pad(j3, "RX", 28.46, 31.5, "RX", dia=1.9, drill=1.0, square=True)
-pad(j3, "GND", 31.0, 31.5, "GND", dia=1.9, drill=1.0)
-pad(j3, "5V", 33.54, 31.5, "VCC", dia=1.9, drill=1.0)
+# R1 2k2 (série) e R2 3k3 (para GND): RO de 5 V vira 3,0 V no GPIO16
+r1 = comp("R1", "2k2", (7.0, 24.5, 18.8, 26.4), (13.0, 27.4))
+pad(r1, 1, 18.0, 25.46, "RO")
+pad(r1, 2, 7.84, 25.46, "RX")
+r2 = comp("R2", "3k3", (6.84, 10.0, 8.84, 21.8), (10.4, 16.0))
+pad(r2, 1, 7.84, 21.0, "RX")
+pad(r2, 2, 7.84, 10.84, "GND")
+
+# J3: fios para o ESP32 (5V, RX -> GPIO16, GND)
+j3 = comp("J3", "ESP32: 5V RX(GPIO16) GND", (2.8, 21.7, 5.2, 29.2), (4.0, 30.6))
+pad(j3, "5V", 4.0, 28.0, "VCC", dia=1.9, drill=1.0, square=True)
+pad(j3, "RX", 4.0, 25.46, "RX", dia=1.9, drill=1.0)
+pad(j3, "GND", 4.0, 22.92, "GND", dia=1.9, drill=1.0)
 
 # C1 100 nF entre 5 V e GND, junto do pino 8
-c1 = comp("C1", "100nF", (34.3, 28.3, 38.4, 29.7), (36.35, 30.4))
-pad(c1, 1, 37.62, 29.0, "VCC", square=True)
-pad(c1, 2, 35.08, 29.0, "GND")
+c1 = comp("C1", "100nF", (26.2, 24.8, 30.5, 26.2), (28.35, 27.0))
+pad(c1, 1, UR, 25.5, "VCC", square=True)
+pad(c1, 2, 27.08, 25.5, "GND")
 
-# R3 120 Ω + JP1: terminação, só no último aparelho da linha
-r3 = comp("R3", "120R", (47.0, 21.0, 49.0, 32.8), (50.6, 27.0))
-pad(r3, 1, 48.0, 32.0, "DM")
-pad(r3, 2, 48.0, 21.84, "TERM")
-jp1 = comp("JP1", "TERM (jumper)", (46.8, 11.2, 49.2, 16.2), (51.4, 13.7))
-pad(jp1, 1, 48.0, 15.0, "TERM", dia=1.9, drill=1.0, square=True)
-pad(jp1, 2, 48.0, 12.46, "DP", dia=1.9, drill=1.0)
+# R3 120 Ω + JP1: terminação, só se o Ilumina for o último aparelho da linha.
+# R3 passa por cima da trilha de Data+.
+r3 = comp("R3", "120R", (35.0, 8.5, 37.0, 20.3), (34.0, 13.0))
+pad(r3, 1, 36.0, row[1], "DM")
+pad(r3, 2, 36.0, 9.3, "TERM")
+jp1 = comp("JP1", "TERM (jumper)", (38.3, 8.1, 43.2, 10.5), (40.73, 6.6))
+pad(jp1, 1, 39.46, 9.3, "TERM", dia=1.9, drill=1.0, square=True)
+pad(jp1, 2, 42.0, 9.3, "DP", dia=1.9, drill=1.0)
 
-# W1: jumper de fio malha -> GND, passa por cima da trilha de Data−
-w1 = comp("W1", "malha-GND (fio)", (30.2, 33.4, 31.8, 42.6), (33.2, 39.5))
-pad(w1, 1, 31.0, 42.0, "SH")
-pad(w1, 2, 31.0, 34.0, "GND")
+# W1: fio isolado do pino 1 (comum) ao GND, por cima da placa
+w1 = comp("W1", "comum-GND (fio)", (0, 0, 0, 0), (36.0, 26.6))
+w1.wire = True
+pad(w1, 1, 42.0, 25.5, "SH")
+pad(w1, 2, 25.81, 24.3, "GND")  # fora do corpo do soquete
 
 # --- Trilhas -------------------------------------------------------------
 
-# Malha: J1.1 -> topo -> J2.1
-track("SH", (8.0, 29.0), (8.0, Y_SH), (62.0, Y_SH), (62.0, 29.0), width=BUS)
-# Data−: J1.2 -> barramento -> J2.2
-track("DM", (8.0, 24.0), (12.0, 24.0), (12.0, Y_DM), (58.0, Y_DM), (58.0, 24.0),
-      (62.0, 24.0), width=BUS)
-# Data+: J1.3 -> barramento de baixo -> J2.3
-track("DP", (8.0, 19.0), (8.0, Y_DP), (62.0, Y_DP), (62.0, 19.0), width=BUS)
+# Barramento DMX: J1 -> MAX485, com a terminação no meio
+track("DM", (UR, row[1]), (42.0, row[1]))
+track("DP", (UR, row[2]), (42.0, row[2]))
+track("TERM", (36.0, 9.3), (39.46, 9.3))
+track("DP", (42.0, 9.3), (42.0, row[2]))
+track("SH", (42.0, 22.0), (42.0, 25.5))
 
-# MAX485 B (7) -> Data−, A (6) -> Data+
-track("DM", (UR, row[1]), (41.0, row[1]), (41.0, Y_DM))
-track("DP", (UR, row[2]), (41.0, row[2]), (41.0, Y_DP))
+# RO -> R1 -> RX -> J3 e R2
+track("RO", (UL, row[0]), (UL, 25.46), (18.0, 25.46))
+track("RX", (7.84, 25.46), (4.0, 25.46))
+track("RX", (7.84, 25.46), (7.84, 21.0))
 
-# Terminação: Data− -> R3 -> JP1 -> Data+
-track("DM", (48.0, 32.0), (48.0, Y_DM))
-track("TERM", (48.0, 21.84), (48.0, 15.0))
-track("DP", (48.0, 12.46), (48.0, Y_DP))
+# GND: barramento em y = 8 e ramos
+track("GND", (4.0, 22.92), (4.0, 8.0), (UR, 8.0), (UR, row[3]))
+track("GND", (7.84, 10.84), (7.84, 8.0))
+track("GND", (UL, row[1]), (UL, 8.0))
+track("GND", (27.08, 25.5), (25.81, 25.5), (25.81, 8.0))
 
-# RO -> R1
-track("RO", (UL, row[0]), (24.0, 26.0))
-# RX: R1.2 -> nó -> R2.1 e J3.RX
-track("RX", (24.0, 15.84), (20.0, 15.84), (20.0, 31.5), (28.46, 31.5))
-track("RX", (17.0, 25.0), (20.0, 25.0))
-
-# GND: barramento em y = 12 e ramos
-track("GND", (17.0, 14.84), (17.0, 12.0), (UR, 12.0), (UR, row[3]))
-track("GND", (UL, row[1]), (UL, 12.0))
-track("GND", (31.0, 34.0), (31.0, 31.5), (31.0, 28.0), (33.81, 28.0), (33.81, 12.0))
-track("GND", (35.08, 29.0), (33.81, 29.0), (33.81, 28.0))
-
-# VCC: pino 8 -> C1 -> J3.5V
-track("VCC", (UR, row[0]), (UR, 31.5), (33.54, 31.5))
+# VCC: J3.5V -> topo -> pino 8, passando por C1
+track("VCC", (4.0, 28.0), (UR, 28.0), (UR, row[0]))
 
 
 # --------------------------------------------------------------------------
@@ -397,6 +382,13 @@ class Gerber:
         return "\n".join(self.lines + ["G01*"] + self.body + ["M02*"]) + "\n"
 
 
+def notch_points():
+    """Chanfro do U1: um V no meio da borda de cima do contorno."""
+    x0, _, x1, y1 = u1.outline
+    xm = (x0 + x1) / 2
+    return [(xm - 1.2, y1), (xm, y1 - 0.9), (xm + 1.2, y1)]
+
+
 def outline_points(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
 
@@ -420,9 +412,12 @@ def write_gerbers() -> list[Path]:
 
     silk = Gerber("Legend,Top")
     for c in components:
-        silk.path(outline_points(*c.outline), 0.15)
+        if c.wire:
+            silk.path([(p.x, p.y) for p in c.pads], 0.15)
+        else:
+            silk.path(outline_points(*c.outline), 0.15)
     # marca de pino 1 do U1 (chanfro)
-    silk.path([(32.6, 27.5), (33.81, 26.6), (35.0, 27.5)], 0.15)
+    silk.path(notch_points(), 0.15)
     files.append((f"{NAME}-F_Silkscreen.gto", silk))
 
     edge = Gerber("Profile,NP")
@@ -512,16 +507,15 @@ def write_copper_svg() -> Path:
 
 
 PIN_LABELS = {
-    ("J1", "1"): "1 malha", ("J1", "2"): "2 D−", ("J1", "3"): "3 D+",
-    ("J2", "1"): "1 malha", ("J2", "2"): "2 D−", ("J2", "3"): "3 D+",
-    ("J3", "RX"): "RX", ("J3", "GND"): "GND", ("J3", "5V"): "5V",
+    ("J1", "1"): "1 comum", ("J1", "2"): "2 D−", ("J1", "3"): "3 D+",
+    ("J3", "5V"): "5V", ("J3", "RX"): "RX", ("J3", "GND"): "GND",
 }
 
 
 def write_assembly_svg() -> Path:
     scale = 10  # 1 mm = 10 px
-    m = 12  # margem em mm
-    W, H = BOARD_W + 2 * m, BOARD_H + 2 * m + 10
+    m = 14  # margem em mm
+    W, H = BOARD_W + 2 * m + 12, BOARD_H + 2 * m + 6
     body = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W * scale}" height="{H * scale}" '
         f'viewBox="{-m} {-m} {W} {H}" font-family="sans-serif">',
@@ -538,6 +532,14 @@ def write_assembly_svg() -> Path:
                     f'stroke="#333" stroke-width="0.15"/>')
     # contornos e rótulos
     for c in components:
+        if c.wire:
+            a, b = c.pads
+            body.append(f'<line x1="{sx(a.x)}" y1="{sy(a.y)}" x2="{sx(b.x)}" y2="{sy(b.y)}" '
+                        f'stroke="#1f3a93" stroke-width="0.35" stroke-dasharray="0.8 0.5"/>')
+            lx, ly = c.label_at
+            body.append(f'<text x="{sx(lx)}" y="{sy(ly)}" font-size="1.5" fill="#1f3a93" '
+                        f'text-anchor="middle" font-weight="bold">{c.ref}</text>')
+            continue
         x0, y0, x1, y1 = c.outline
         body.append(f'<rect x="{sx(x0)}" y="{sy(y1)}" width="{x1 - x0:.3f}" height="{y1 - y0:.3f}" '
                     f'fill="none" stroke="#1f3a93" stroke-width="0.2"/>')
@@ -545,35 +547,31 @@ def write_assembly_svg() -> Path:
         body.append(f'<text x="{sx(lx)}" y="{sy(ly)}" font-size="1.5" fill="#1f3a93" '
                     f'text-anchor="middle" font-weight="bold">{c.ref}</text>')
     # chanfro do U1 (pino 1 à esquerda, em cima)
-    body.append(f'<path d="M 32.6 {sy(27.5)} L 33.81 {sy(26.6)} L 35.0 {sy(27.5)}" '
+    (ax, ay), (bx, by), (cx, cy) = notch_points()
+    body.append(f'<path d="M {sx(ax)} {sy(ay)} L {sx(bx)} {sy(by)} L {sx(cx)} {sy(cy)}" '
                 f'fill="none" stroke="#1f3a93" stroke-width="0.2"/>')
     for (ref, pin), text in PIN_LABELS.items():
         p = next(p for p in pads if p.ref == ref and p.pin == pin)
         if ref == "J1":
-            body.append(f'<text x="{sx(p.x + 2.2)}" y="{sy(p.y - 0.5)}" font-size="1.3">{text}</text>')
-        elif ref == "J2":
-            body.append(f'<text x="{sx(p.x - 2.2)}" y="{sy(p.y - 0.5)}" font-size="1.3" text-anchor="end">{text}</text>')
+            body.append(f'<text x="{sx(BOARD_W + 1.5)}" y="{sy(p.y - 0.4)}" font-size="1.2">{text}</text>')
         else:
-            body.append(f'<text x="{sx(p.x)}" y="{sy(p.y + 1.7)}" font-size="1.0" text-anchor="middle">{text}</text>')
+            body.append(f'<text x="{sx(-1.5)}" y="{sy(p.y - 0.4)}" font-size="1.2" text-anchor="end">{text}</text>')
     # pino 1 do U1
     u = next(p for p in pads if p.ref == "U1" and p.pin == "1")
     body.append(f'<text x="{sx(u.x - 1.4)}" y="{sy(u.y - 0.4)}" font-size="1.0" text-anchor="end">1</text>')
 
-    legends = [
-        (-m + 1, BOARD_H / 2, "DMX IN", "start"),
-        (BOARD_W + m - 1, BOARD_H / 2, "DMX OUT", "end"),
-    ]
-    for x, y, t, anchor in legends:
-        body.append(f'<text x="{x}" y="{sy(y)}" font-size="2" font-weight="bold" text-anchor="{anchor}">{t}</text>')
-    body.append(f'<text x="{-m + 1}" y="{BOARD_H / 2 + 3}" font-size="1.2" text-anchor="start">rabicho macho</text>')
-    body.append(f'<text x="{BOARD_W + m - 1}" y="{BOARD_H / 2 + 3}" font-size="1.2" text-anchor="end">rabicho fêmea</text>')
+    body.append(f'<text x="{BOARD_W + 1.5}" y="{sy(row[0] + 4)}" font-size="1.6" font-weight="bold">'
+                f'chicote do módulo XLR</text>')
+    body.append(f'<text x="-1.5" y="{sy(31)}" font-size="1.6" font-weight="bold" '
+                f'text-anchor="end">ESP32</text>')
 
     parts = [f"{c.ref} {c.value}" for c in components if c.ref not in ("J1", "J2")]
     notes = [
         "Vista de cima (lado dos componentes). Cobre embaixo, visto por transparência.",
-        "   ".join(parts[:4]),
-        "   ".join(parts[4:]),
-        "JP1 com jumper = terminação 120 Ω (só no último aparelho da linha). W1 = fio malha–GND.",
+        "   ".join(parts[:3]),
+        "   ".join(parts[3:6]),
+        "   ".join(parts[6:]),
+        "JP1 com jumper = terminação 120 Ω (só no último aparelho da linha). W1 = fio comum–GND.",
     ]
     for i, n in enumerate(notes):
         body.append(f'<text x="0" y="{BOARD_H + 4 + i * 2.2}" font-size="1.3" fill="#333">{n}</text>')

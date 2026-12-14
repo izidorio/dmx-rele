@@ -31,7 +31,9 @@ Sucesso para essa pessoa: o fader do canal certo acende o ponto certo, o fader e
 | Nível do canal | Liga se o valor do slot for maior ou igual ao limiar. Desliga se for menor. |
 | Limiar | Padrão 128. Ajustável de 1 a 255 na mesma página. |
 | Carga | Fora do firmware. O produto entrega contato seco. |
-| Módulo de relé | Módulo pronto de 1 canal, 5 V, entrada `IN` ativa em nível baixo, terminais NA/COM/NF (Loxen “Módulo Relé 5v”, relé FL-3FF-S-Z ou equivalente). Um módulo por canal. Ver seção 9.1. |
+| Placa | Kit ESP32 DevKit V1 (ESP32-WROOM-32, sem PSRAM). Ver seção 9. |
+| Interface DMX | Módulo pronto "Conversor RS485 para TTL" alimentado em 3,3 V, travado em recepção. Ver seção 9.2. |
+| Módulo de relé | Módulo pronto "Relé 3,3 V / 10 A, 1 canal", terminais NA/COM/NF. Um módulo por canal. Entrada usada como ativa em nível baixo. Ver seção 9.1. |
 | Contato usado | COM + NA. Relé desligado = circuito da carga aberto. NF não é usado na v1. |
 | Sinal DMX ausente | Abre todos os relés. |
 | Modo Wi-Fi da v1 | A placa cria a rede (ponto de acesso). Não depende do Wi-Fi do teatro. |
@@ -47,7 +49,7 @@ Entra:
 - Página web para endereço, quantidade de canais, limiar e senha do Wi-Fi.
 - Persistência dessas configurações.
 - Relés desligados na partida e quando o sinal some.
-- Mapa de pinos no firmware, com nível ativo de cada saída. O padrão da v1 é ativo em nível baixo, que é o caso do módulo de relé escolhido (seção 9.1).
+- Mapa de pinos no firmware, com nível ativo de cada saída. O padrão da v1 é ativo em nível baixo, que é como o módulo de relé escolhido é configurado (seção 9.1).
 
 Não entra:
 
@@ -151,11 +153,13 @@ Fluxo:
 
 ## 9. Hardware assumido na v1
 
-Ainda não há placa própria. O firmware da v1 assume kit de desenvolvimento ESP32 mais módulos prontos:
+Ainda não há placa própria. A v1 usa só módulos prontos, ligados por fio, sem placa a fabricar:
 
-- Transceptor RS485 half-duplex (MAX485, SP3485 ou equivalente). Pino RO na UART de recepção. Pinos DE e /RE amarrados de forma que o driver fique desligado o tempo todo.
-- ESP32-WROOM (sem PSRAM). UART2, RX no GPIO16. Em módulos WROVER o GPIO16 vai para a PSRAM e este mapa não serve. TX do DMX não é usado.
-- Até 8 módulos de relé de 1 canal (seção 9.1), entradas `IN` nos GPIO 13, 14, 17, 18, 19, 21, 22 e 23, nessa ordem de canal. Polaridade padrão: ativo em nível baixo.
+- **ESP32 DevKit V1** (ESP32-WROOM-32, sem PSRAM). UART2, RX no GPIO16. Em módulos WROVER o GPIO16 vai para a PSRAM e este mapa não serve. TX do DMX não é usado.
+- **Módulo Conversor RS485 para TTL** (seção 9.2), alimentado em 3,3 V, saída `RXD` direto no GPIO16, travado em recepção.
+- **Até 8 módulos Relé 3,3 V / 10 A de 1 canal** (seção 9.1), entradas `IN` nos GPIO 13, 14, 17, 18, 19, 21, 22 e 23, nessa ordem de canal. Polaridade padrão: ativo em nível baixo.
+- **Módulo XLR de entrada e saída** (seção 9.2) para o cabo DMX.
+- **Alimentação** de 5 V para a placa e um regulador de 3,3 V dedicado às bobinas (seção 9.3).
 - Botão de restore no GPIO33 para GND.
 - Pinos de strap (GPIO 0, 2, 5, 12, 15), UART0 (GPIO 1 e 3) e os pinos de flash ficam fora do mapa de relé.
 
@@ -163,35 +167,86 @@ Trocar um GPIO é mudança no mapa de pinos, não na regra DMX.
 
 ### 9.1 Módulo de relé
 
-Módulo escolhido: relé 5 V de 1 canal vendido como “Módulo Relé 5v Loxen para Arduino, ESP32 e Raspberry” (relé FL-3FF-S-Z ou equivalente). Características que o PRD usa:
+Módulo escolhido: "Módulo Relé 3,3 V / 10 A, 1 canal" (relé com bobina de 3 V, como o SRD-03VDC-SL-C, ou equivalente). Características que o PRD usa:
 
 | Item | Valor |
 | --- | --- |
-| Alimentação (`VCC`) | 5 V DC. A bobina precisa ser de 5 V: conferir a marcação no relé (`05VDC`) na compra, porque o mesmo módulo é vendido com bobina de 12 V. |
-| Entrada (`IN`) | Ativa em nível baixo: `LOW` energiza a bobina, `HIGH` desliga. |
-| Pinos de controle | `IN`, `GND`, `VCC`. |
+| Alimentação (`VCC`) | 3,3 V DC. Conferir a marcação da bobina no relé (`03VDC`) na compra: o mesmo módulo é vendido com bobina de 5 V e de 12 V. |
+| Entrada (`IN`) | Lógica de 3,3 V, compatível direto com o GPIO do ESP32. Muitos desses módulos têm um jumper `H`/`L` de disparo: **usar em `L`** (nível baixo liga, alto desliga), que é o padrão do mapa de pinos. Se o módulo comprado só disparar em nível alto, a polaridade dos canais no mapa de pinos passa a ativo em nível alto. |
+| Pinos de controle | `IN`, `GND`, `VCC` (alguns trazem também `DC+`/`DC−` em vez de `VCC`/`GND`). |
 | Contatos | `NA` (normalmente aberto), `COM` (comum), `NF` (normalmente fechado). Capacidade nominal impressa: 10 A 250 VAC / 30 VDC. |
 | Sinalização | LED no módulo acende com a bobina energizada. |
+| Consumo da bobina | Perto de 100–120 mA em 3,3 V por relé ligado (bem mais que um relé de 5 V). |
 | Tempo de resposta | 5 a 10 ms. |
 
 Ligação de cada canal:
 
 | Módulo | Liga em |
 | --- | --- |
-| `VCC` | 5 V da fonte de relés |
-| `GND` | GND comum (fonte de relés e ESP32) |
+| `VCC` | 3,3 V do regulador das bobinas (seção 9.3), não o 3V3 do DevKit |
+| `GND` | GND comum (fonte, regulador e ESP32) |
 | `IN` | GPIO do canal no mapa de pinos |
 | `COM` + `NA` | Circuito da carga (contato seco, fora do firmware) |
 | `NF` | Sem uso na v1 |
 
 Consequências para o projeto:
 
-- **Lógica 3,3 V contra módulo de 5 V.** O ESP32 só leva `IN` a 3,3 V no estado alto. Em parte desses módulos (transistor PNP com emissor em 5 V), 3,3 V não basta para cortar a bobina, e o relé fica sempre ligado. Antes de fechar a lista de compras, o critério de pronto 9 (seção 13) precisa passar com o módulo real. Se não passar, cada canal ganha um driver (transistor NPN ou buffer com saída em 5 V, como 74HCT); se esse driver inverter o sinal, a polaridade do canal no mapa de pinos passa a ativo em nível alto. A regra DMX não muda.
-- **Sem isolação galvânica.** O módulo não tem optoacoplador. O GND do ESP32 e o da bobina são o mesmo. A isolação entre a carga e a eletrônica é a do próprio relé.
-- **Fonte dos relés.** Cada bobina consome perto de 70–90 mA em 5 V; 8 canais ligados somam cerca de 0,7 A. Os relés ficam numa fonte de 5 V de pelo menos 1 A, separada do regulador de 3,3 V do kit ESP32, com GND comum. A porta USB do computador não alimenta os 8 relés.
-- **Partida.** Até o firmware configurar os pinos, os GPIO do mapa ficam em entrada (alta impedância). O módulo não pode energizar a bobina com `IN` flutuando; isso é verificado no critério de pronto 10. Se energizar, cada `IN` recebe um resistor de pull-up para o nível de desligado.
+- **Níveis lógicos casados.** O módulo trabalha em 3,3 V, o mesmo nível do GPIO. Não há transistor de interface nem buffer entre o ESP32 e o relé. O critério de pronto 9 confirma isso no módulo real.
+- **Isolação galvânica.** Se o módulo tiver optoacoplador, ele isola só a entrada; o GND continua comum na ligação acima. A isolação entre a carga e a eletrônica é a do próprio relé.
+- **Partida.** Até o firmware configurar os pinos, os GPIO do mapa ficam em entrada (alta impedância). O módulo não pode energizar a bobina com `IN` flutuando; isso é verificado no critério de pronto 10. Se energizar, cada `IN` recebe um resistor de pull-up (disparo em `L`) ou pull-down (disparo em `H`) para o nível de desligado.
 
-Conector e malha do DMX (XLR de 5 ou 3 pinos, pino 1 malha, pino 2 Data−, pino 3 Data+) são instalação elétrica do aparelho. O firmware não configura pino de conector.
+### 9.2 Entrada DMX
+
+Conector e malha do DMX são instalação elétrica do aparelho. O firmware não configura pino de conector. Na v1:
+
+- **Conectores:** módulo pronto "Entrada e Saída DMX XLR com Placa e Chicote", com XLR de 3 pinos (pino 1 comum, pino 2 Data−, pino 3 Data+). O macho é o DMX IN e a fêmea o DMX OUT, ligados em paralelo no próprio módulo (passagem passiva). XLR de painel avulsos servem do mesmo jeito.
+- **Transceptor:** módulo pronto "Conversor RS485 para TTL" (lado RS485 com bornes `A+`, `B−` e terra, TVS e fusíveis térmicos; lado TTL com `VCC`, `TXD`, `RXD`, `GND`). Esse módulo troca sozinho entre transmitir e receber, olhando o `TXD`.
+
+| Módulo RS485 | Liga em |
+| --- | --- |
+| `A+` | Data+ (XLR pino 3) |
+| `B−` | Data− (XLR pino 2) |
+| Terra / `GND` | Comum (XLR pino 1) |
+| `VCC` | 3V3 do DevKit (a saída `RXD` fica em 3,3 V, sem divisor) |
+| `GND` | GND do DevKit |
+| `RXD` | GPIO16 (UART2 RX) |
+| `TXD` | **3V3 do DevKit** |
+
+- **Recepção apenas.** O `TXD` fica preso em 3,3 V, nível de repouso da serial. Assim o módulo nunca liga o driver e não dirige a linha DMX (seção 6.1, item 5). `TXD` solto ou em 0 V faria o módulo transmitir e estragaria o sinal dos outros aparelhos.
+- **Terminação:** com tudo desligado, medir a resistência entre `A+` e `B−` do módulo RS485 e entre os pinos 2 e 3 do XLR. Perto de 120 Ω significa terminação já instalada, certa só se o Ilumina for o último aparelho da linha. Sem terminação e sendo o último, colocar 120 Ω entre Data+ e Data−.
+- **Comum:** conferir com o multímetro se o borne de terra do módulo RS485 tem continuidade com o `GND` do lado TTL. Se não tiver, ligar o pino 1 do XLR ao `GND`.
+- **Antes de montar:** conferir no módulo XLR real qual fio do chicote vai em cada pino, sem confiar na cor.
+- **Passagem:** a passagem do OUT não regenera o sinal. Isso mantém a placa fora do papel de transmissor.
+- **Alternativa:** a placa de interface própria em [hardware/interface-dmx](../hardware/interface-dmx/README.md) (MAX485 com divisor e terminação por jumper) faz o mesmo papel do módulo RS485. Ela é opcional e não faz parte da montagem padrão.
+
+### 9.3 Alimentação
+
+```text
+Fonte 5 V ──┬── VIN do DevKit ── regulador da placa ── 3V3 → ESP32 + módulo RS485
+            └── regulador step-down 3,3 V ───────────────→ VCC dos módulos de relé
+GND comum a todos
+```
+
+- O regulador do DevKit V1 (AMS1117) entrega perto de 800 mA e esquenta saindo de 5 V. O ESP32 com Wi-Fi já pede picos de 300 mA. As bobinas de 3,3 V somam perto de 0,5 A com 4 relés e 1 A com 8. Por isso elas têm um regulador step-down de 3,3 V próprio, de pelo menos 2 A, com GND comum ao ESP32.
+- Fonte de 5 V de pelo menos 2 A. Um capacitor eletrolítico de 470–1000 µF na entrada de 5 V segura a queda quando vários relés armam juntos.
+- Com 1 ou 2 relés em bancada, as bobinas podem sair do 3V3 do DevKit. A porta USB do computador não alimenta mais que isso.
+
+### 9.4 Lista de materiais
+
+| Qtd | Item |
+| --- | --- |
+| 1 | ESP32 DevKit V1 (ESP32-WROOM-32) |
+| 1 a 8 | Módulo Relé 3,3 V / 10 A, 1 canal (bobina `03VDC`) |
+| 1 | Módulo Conversor RS485 para TTL |
+| 1 | Módulo "Entrada e Saída DMX XLR com Placa e Chicote" (ou par de XLR de painel macho e fêmea) |
+| 1 | Fonte 5 V, 2 A ou mais |
+| 1 | Regulador step-down 3,3 V, 2 A ou mais (MP1584, LM2596 ajustado ou equivalente) |
+| 1 | Capacitor eletrolítico 470–1000 µF, 10 V ou mais |
+| 1 | Botão táctil (restore, GPIO33) |
+| 1 | Resistor 120 Ω, só se faltar terminação e o Ilumina for o último da linha |
+| — | Jumpers, placa perfurada, barra de pinos, caixa e espaçadores |
+
+O lado da carga (tomadas, fusível, cabo de rede) é instalação elétrica fora do firmware; ver seção 12.
 
 ## 10. Personalidade DMX
 
@@ -225,7 +280,7 @@ Exemplo de mapa (`A = 100`, `N = 4`): slots 100, 101, 102 e 103.
 
 O firmware modela contato seco e o estado desenergizado. Não descreve ligação de rede elétrica, não calcula corrente de lâmpada e não autoriza 127 V ou 220 V na placa.
 
-A capacidade impressa no relé (10 A 250 VAC) é a do componente, não uma autorização de uso do módulo em rede. Módulos baratos desse tipo têm trilhas e bornes finos e pouca distância entre o lado de rede e o lado de 5 V. Se alguém usar o contato para comutar rede, isso é instalação elétrica fora deste produto e precisa de componente, caixa fechada, proteção e pessoa habilitados para essa tensão. O comportamento que o firmware garante, e que importa nessa decisão, é: na partida, na perda de DMX e no restore, a bobina fica sem energia e o contato COM–NA fica aberto. A carga não deve ser ligada em NF, que fecha justamente nesses casos.
+A capacidade impressa no relé (10 A 250 VAC) é a do componente, não uma autorização de uso do módulo em rede. Módulos baratos desse tipo têm trilhas e bornes finos e pouca distância entre o lado de rede e o lado de baixa tensão. Se alguém usar o contato para comutar rede, isso é instalação elétrica fora deste produto e precisa de componente, caixa fechada, proteção e pessoa habilitados para essa tensão. O comportamento que o firmware garante, e que importa nessa decisão, é: na partida, na perda de DMX e no restore, a bobina fica sem energia e o contato COM–NA fica aberto. A carga não deve ser ligada em NF, que fecha justamente nesses casos.
 
 O ponto de acesso tem senha. Quem está no alcance do rádio consegue tentar entrar na rede da placa; por isso a senha de fábrica deve ser trocada na montagem, e o restore físico existe para recuperar a senha sem abrir o universo DMX para escrita.
 
@@ -241,7 +296,7 @@ A v1 está pronta quando todos os itens abaixo acontecem num ESP32 real, com tra
 6. Restaurar pelo botão (5 s) e pela página volta ao padrão de fábrica.
 7. Com a mesa transmitindo um universo cheio em ritmo normal (várias vezes por segundo), abrir a página e gravar o endereço não faz o firmware declarar perda de sinal.
 8. O barramento DMX, medido ou observado por outro fixture no mesmo cabo, não é dirigido pela placa (recepção apenas).
-9. Com o módulo de relé da seção 9.1 ligado direto ao GPIO, o nível alto de 3,3 V desliga a bobina (LED do módulo apagado, COM–NA aberto medido com multímetro) e o nível baixo liga. Se falhar, o driver da seção 9.1 entra e o teste é repetido com ele.
+9. Com o módulo de relé da seção 9.1 ligado direto ao GPIO e o disparo em `L`, o nível alto de 3,3 V desliga a bobina (LED do módulo apagado, COM–NA aberto medido com multímetro) e o nível baixo liga. Se o módulo só disparar em nível alto, a polaridade do mapa de pinos é trocada e o teste é repetido.
 10. Do reset até o primeiro quadro válido, nenhum dos módulos de relé acende o LED nem fecha COM–NA, inclusive no instante em que a energia é ligada.
 
 ## 14. Como testar
@@ -255,7 +310,8 @@ A v1 está pronta quando todos os itens abaixo acontecem num ESP32 real, com tra
 - Partida a frio com a mesa já no ar e com a mesa muda.
 - Restore pela página e pelo GPIO33.
 - Módulo de relé: medir COM–NA com multímetro em cada estado, com `IN` em 3,3 V, em 0 V e flutuando (ESP32 em reset).
-- Segundo aparelho DMX no mesmo cabo continua recebendo a mesa enquanto o Ilumina está ligado.
+- Segundo aparelho DMX no mesmo cabo continua recebendo a mesa enquanto o Ilumina está ligado (confirma o `TXD` do módulo RS485 preso em 3,3 V).
+- Alimentação: com todos os relés ligados, o 3,3 V das bobinas e o 3V3 do DevKit ficam acima de 3,1 V, e o ESP32 não reinicia.
 
 ## 15. Evolução que este PRD não compromete
 
